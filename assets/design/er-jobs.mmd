@@ -1,0 +1,45 @@
+erDiagram
+    API_KEY ||--o{ PROCESSING_RUN : owns
+    PROCESSING_RUN ||--o{ PROCESSING_RUN_EVENT : has
+    API_KEY ||--o{ AUDIT_LOG : generates
+
+    API_KEY {
+        uuid obj_id PK
+        string name
+        string secret_hash
+        string status
+        jsonb scopes
+        datetime expires_at
+    }
+
+    PROCESSING_RUN {
+        uuid obj_id PK
+        string correlation_id UK
+        string pipeline
+        string status
+        jsonb sources
+        jsonb query
+        uuid api_key_id FK
+        datetime last_event_at
+        datetime created_at
+        datetime updated_at
+    }
+
+    PROCESSING_RUN_EVENT {
+        uuid obj_id PK
+        uuid event_id UK
+        uuid processing_run_id FK
+        string event_type
+        string kafka_key
+        jsonb data
+        datetime occurred_at
+    }
+
+    AUDIT_LOG {
+        uuid obj_id PK
+        uuid api_key_id FK
+        string method
+        string path
+        int status_code
+        datetime created_at
+    }
