@@ -1,0 +1,25 @@
+flowchart TB
+    subgraph Op["Оператор"]
+        A[Подбрать domain / max_count / режим отбора]
+        B[Вызвать API конкретного краулера<br/>например OpenAlex pipeline]
+        C[Смотреть локальный статус или логи]
+        D{Нужны следующие стадии?}
+        E[Вручную инициировать / ждать<br/>другие сервисы]
+        F[Результат без единого job_id]
+    end
+
+    subgraph Src["Сервис источника"]
+        S1[Локальный pipeline run]
+        S2[Свои логи и checkpoint]
+    end
+
+    A --> B --> S1
+    S1 --> S2
+    B --> C
+    C --> D
+    D -->|да| E --> F
+    D -->|нет| F
+
+    style C fill:#f8d7da,stroke:#842029
+    style E fill:#f8d7da,stroke:#842029
+    style F fill:#f8d7da,stroke:#842029

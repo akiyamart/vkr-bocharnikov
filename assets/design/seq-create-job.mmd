@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor Client as Клиент
+    participant GW as API Gateway
+    participant PG as PostgreSQL
+    participant K as Kafka
+    participant OA as OpenAlex worker
+    participant W as Gateway worker
+
+    Client->>GW: POST /v1/pipelines/publications/jobs<br/>Bearer API-ключ
+    GW->>GW: Проверить pipeline:run
+    GW->>PG: INSERT processing_runs (ACCEPTED)
+    GW->>K: produce crawl.job-requested.v1 (key=job_id)
+    GW-->>Client: 202 job_id, correlation_id, ACCEPTED
+
+    K->>OA: consume job-requested
+    OA->>OA: Краулинг OpenAlex / отбор / сохранение
+    OA->>K: produce openalex-collected.v1 (и др. стадии)
+
+    K->>W: consume stage topics
+    W->>PG: INSERT processing_run_events (идемпотентно)
+    W->>PG: Пересчитать status → RUNNING / terminal
+
+    loop Опрос статуса
+        Client->>GW: GET /v1/jobs/{job_id}
+        GW->>GW: Проверить pipeline:read и владельца
+        GW->>PG: SELECT run + aggregate stages
+        GW-->>Client: status, stages, timestamps
+    end

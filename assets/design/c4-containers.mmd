@@ -1,0 +1,23 @@
+C4Container
+title Smart-Crawler — контейнеры системы заданий
+
+Person(user, "Клиент", "Оператор или смежный сервис")
+
+System_Boundary(sc, "Smart-Crawler") {
+    Container(gateway, "API Gateway", "Python, FastAPI", "Auth, scopes, job API, прокси, аудит")
+    Container(worker, "Gateway worker", "Python", "Читает стейдж-топики, пишет processing_run_events")
+    ContainerDb(pg, "PostgreSQL Gateway", "Postgres", "api_keys, processing_runs, events, audit")
+    ContainerQueue(kafka, "Kafka", "Брокер", "crawl.job-requested, control.*, stage topics")
+    Container(openalex, "OpenAlex crawler", "Python", "Исполняет сбор, публикует стейдж-события")
+}
+
+System_Ext(oa, "OpenAlex API", "Источник метаданных")
+
+Rel(user, gateway, "POST/GET /v1/.../jobs", "HTTPS")
+Rel(gateway, pg, "Читает/пишет job и ключи", "SQL")
+Rel(gateway, kafka, "Публикует job-requested и cancel", "Kafka producer")
+Rel(kafka, openalex, "Команда сбора", "consume")
+Rel(openalex, oa, "OQO / works", "HTTPS")
+Rel(openalex, kafka, "Стейдж-события", "produce")
+Rel(kafka, worker, "Стейджи и cancel-ack", "consume")
+Rel(worker, pg, "Идемпотентная запись событий", "SQL")
