@@ -21,9 +21,16 @@ sequenceDiagram
     W->>PG: INSERT processing_run_events (идемпотентно)
     W->>PG: Пересчитать status → RUNNING / terminal
 
-    loop Опрос статуса
+    loop Опрос карточки (сводка по стадиям)
         Client->>GW: GET /v1/jobs/{job_id}
         GW->>GW: Проверить pipeline:read и владельца
-        GW->>PG: SELECT run + aggregate stages
+        GW->>PG: SELECT processing_runs + aggregate stages
         GW-->>Client: status, stages, timestamps
+    end
+
+    opt Страница событий задания (FR-04)
+        Client->>GW: GET /v1/jobs/{job_id}/events
+        GW->>GW: Проверить pipeline:read и владельца
+        GW->>PG: SELECT processing_run_events<br/>(limit/offset)
+        GW-->>Client: event_id, event_type, occurred_at, data
     end

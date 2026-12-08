@@ -1,23 +1,42 @@
-C4Container
-title Smart-Crawler — контейнеры системы заданий
+flowchart TB
+    user(["Клиент<br/>оператор / смежный сервис"])
 
-Person(user, "Клиент", "Оператор или смежный сервис")
+    subgraph sc["Smart-Crawler"]
+        direction TB
 
-System_Boundary(sc, "Smart-Crawler") {
-    Container(gateway, "API Gateway", "Python, FastAPI", "Auth, scopes, job API, прокси, аудит")
-    Container(worker, "Gateway worker", "Python", "Читает стейдж-топики, пишет processing_run_events")
-    ContainerDb(pg, "PostgreSQL Gateway", "Postgres", "api_keys, processing_runs, events, audit")
-    ContainerQueue(kafka, "Kafka", "Брокер", "crawl.job-requested, control.*, stage topics")
-    Container(openalex, "OpenAlex crawler", "Python", "Исполняет сбор, публикует стейдж-события")
-}
+        gateway["API Gateway<br/>Python, FastAPI<br/>Auth, scopes, job API, прокси, аудит"]
+        pg[("PostgreSQL Gateway<br/>api_keys, processing_runs, events, audit")]
+        worker["Gateway worker<br/>Python · стейдж-топики → processing_run_events"]
+        kafka[["Kafka<br/>job-requested · control.* · stage topics"]]
+        openalex["OpenAlex crawler<br/>Python · исполняет сбор"]
 
-System_Ext(oa, "OpenAlex API", "Источник метаданных")
+        cmd["Команда сбора<br/>consume crawl.job-requested"]
+        stages["Стейдж-события<br/>produce openalex-collected и др."]
+    end
 
-Rel(user, gateway, "POST/GET /v1/.../jobs", "HTTPS")
-Rel(gateway, pg, "Читает/пишет job и ключи", "SQL")
-Rel(gateway, kafka, "Публикует job-requested и cancel", "Kafka producer")
-Rel(kafka, openalex, "Команда сбора", "consume")
-Rel(openalex, oa, "OQO / works", "HTTPS")
-Rel(openalex, kafka, "Стейдж-события", "produce")
-Rel(kafka, worker, "Стейджи и cancel-ack", "consume")
-Rel(worker, pg, "Идемпотентная запись событий", "SQL")
+    oa(["OpenAlex API<br/>источник метаданных"])
+
+    user -->|"HTTPS POST/GET /v1/.../jobs"| gateway
+    gateway -->|"SQL: job и ключи"| pg
+    gateway -->|"produce: job-requested, cancel"| kafka
+
+    kafka --> cmd --> openalex
+    openalex --> stages --> kafka
+
+    openalex -->|"HTTPS OQO / works"| oa
+    kafka -->|"consume: стейджи, cancel-ack"| worker
+    worker -->|"SQL: идемпотентная запись событий"| pg
+
+    classDef person fill:#08427B,stroke:#052E56,color:#fff
+    classDef container fill:#1168BD,stroke:#0B4884,color:#fff
+    classDef db fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef queue fill:#999999,stroke:#6B6B6B,color:#fff
+    classDef ext fill:#999999,stroke:#6B6B6B,color:#fff
+    classDef flow fill:#FFF3CD,stroke:#856404,color:#000
+
+    class user person
+    class gateway,worker,openalex container
+    class pg db
+    class kafka queue
+    class oa ext
+    class cmd,stages flow
