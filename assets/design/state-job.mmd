@@ -1,0 +1,17 @@
+stateDiagram-v2
+    [*] --> ACCEPTED: create job
+
+    ACCEPTED --> RUNNING: первое стейдж-событие
+    ACCEPTED --> CANCELLING: cancel
+
+    RUNNING --> COMPLETED: idle, без ошибок
+    RUNNING --> FAILED: idle, ошибки
+    RUNNING --> PARTIAL: idle, частично успешно
+    RUNNING --> CANCELLING: cancel
+
+    CANCELLING --> CANCELLED: cancel-acknowledged
+
+    COMPLETED --> [*]
+    FAILED --> [*]
+    PARTIAL --> [*]
+    CANCELLED --> [*]

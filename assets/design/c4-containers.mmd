@@ -1,0 +1,42 @@
+flowchart TB
+    user(["Клиент<br/>оператор / смежный сервис"])
+
+    subgraph sc["Smart-Crawler"]
+        direction TB
+
+        gateway["API Gateway<br/>Python, FastAPI<br/>Auth, scopes, job API, прокси, аудит"]
+        pg[("PostgreSQL Gateway<br/>api_keys, processing_runs, events, audit")]
+        worker["Gateway worker<br/>Python · стейдж-топики → processing_run_events"]
+        kafka[["Kafka<br/>job-requested · control.* · stage topics"]]
+        openalex["OpenAlex crawler<br/>Python · исполняет сбор"]
+
+        cmd["Команда сбора<br/>consume crawl.job-requested"]
+        stages["Стейдж-события<br/>produce openalex-collected и др."]
+    end
+
+    oa(["OpenAlex API<br/>источник метаданных"])
+
+    user -->|"HTTPS POST/GET /v1/.../jobs"| gateway
+    gateway -->|"SQL: job и ключи"| pg
+    gateway -->|"produce: job-requested, cancel"| kafka
+
+    kafka --> cmd --> openalex
+    openalex --> stages --> kafka
+
+    openalex -->|"HTTPS OQO / works"| oa
+    kafka -->|"consume: стейджи, cancel-ack"| worker
+    worker -->|"SQL: идемпотентная запись событий"| pg
+
+    classDef person fill:#08427B,stroke:#052E56,color:#fff
+    classDef container fill:#1168BD,stroke:#0B4884,color:#fff
+    classDef db fill:#438DD5,stroke:#2E6295,color:#fff
+    classDef queue fill:#999999,stroke:#6B6B6B,color:#fff
+    classDef ext fill:#999999,stroke:#6B6B6B,color:#fff
+    classDef flow fill:#FFF3CD,stroke:#856404,color:#000
+
+    class user person
+    class gateway,worker,openalex container
+    class pg db
+    class kafka queue
+    class oa ext
+    class cmd,stages flow
